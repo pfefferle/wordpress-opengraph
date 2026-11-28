@@ -674,7 +674,8 @@ function opengraph_default_locale( $locale = '' ) {
  * Twitter takes the image from `og:image`, so the card type only depends on
  * whether a singular post has one: `summary_large_image` if it does,
  * `summary` otherwise. Fallback images (site icon, logo, header) are not
- * the post's own images and look better in a small card.
+ * the post's own images and look better in a small card, so the card is only
+ * large if at least one image is not a fallback image.
  *
  * @param string $card     The current card type.
  * @param array  $metadata The metadata collected so far, including `og:image`.
@@ -686,7 +687,7 @@ function twitter_default_card( $card = '', $metadata = array() ) {
 		return $card;
 	}
 
-	if ( ! is_singular() || empty( $metadata['og:image'] ) || opengraph_fallback_image() === $metadata['og:image'] ) {
+	if ( ! is_singular() || empty( $metadata['og:image'] ) || ! array_diff( (array) $metadata['og:image'], opengraph_fallback_image() ) ) {
 		return 'summary';
 	}
 

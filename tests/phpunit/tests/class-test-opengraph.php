@@ -269,6 +269,13 @@ class Test_Opengraph extends Opengraph_TestCase {
 
 		$this->assertCount( 2, $metadata['og:image'] );
 		$this->assertSame( 'summary', $metadata['twitter:card'] );
+
+		// Still fallback images if a later filter changes their order.
+		add_filter( 'opengraph_image', 'array_reverse', 40 );
+
+		$metadata = $this->metadata_for( get_permalink( $post_id ) );
+
+		$this->assertSame( 'summary', $metadata['twitter:card'] );
 	}
 
 	/**
