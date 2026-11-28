@@ -597,12 +597,13 @@ function opengraph_default_sitename( $name = '' ) {
  * Default description property, using the excerpt or content for posts, or the
  * bloginfo description.
  *
- * @param string $description The current description.
- * @param int    $length      The maximum length of the description.
+ * @param string   $description The current description.
+ * @param int|null $length      The maximum number of words. Defaults to the
+ *                              `excerpt_length` filter.
  *
  * @return string The description.
  */
-function opengraph_default_description( $description = '', $length = 55 ) {
+function opengraph_default_description( $description = '', $length = null ) {
 	if ( $description ) {
 		return $description;
 	}
@@ -896,16 +897,20 @@ add_filter( 'site_icon_image_sizes', 'opengraph_site_icon_image_sizes' );
  * Helper function to trim text using the same default values for length and
  * 'more' text as wp_trim_excerpt.
  *
- * @param string $text The text to trim.
- * @param int    $length The maximum number of words to include.
+ * @param string   $text   The text to trim.
+ * @param int|null $length The maximum number of words to include. Defaults to
+ *                         the `excerpt_length` filter, an explicit length is kept.
  *
  * @return string The trimmed text.
  */
-function opengraph_trim_text( $text, $length = 55 ) {
-	$excerpt_length = apply_filters( 'excerpt_length', $length );
-	$excerpt_more   = apply_filters( 'excerpt_more', ' [...]' );
+function opengraph_trim_text( $text, $length = null ) {
+	if ( null === $length ) {
+		$length = apply_filters( 'excerpt_length', 55 );
+	}
 
-	return wp_trim_words( $text, $excerpt_length, $excerpt_more );
+	$excerpt_more = apply_filters( 'excerpt_more', ' [...]' );
+
+	return wp_trim_words( $text, $length, $excerpt_more );
 }
 
 /**

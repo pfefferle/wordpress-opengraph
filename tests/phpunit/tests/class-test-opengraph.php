@@ -96,6 +96,30 @@ class Test_Opengraph extends Opengraph_TestCase {
 	}
 
 	/**
+	 * Test an untitled post takes the first five words of the content as title,
+	 * independent of the `excerpt_length` filter that applies to the description.
+	 *
+	 * @covers ::opengraph_default_title
+	 * @covers ::opengraph_trim_text
+	 */
+	public function test_untitled_post_title() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_title'   => '',
+				'post_content' => implode( ' ', array_fill( 0, 60, 'word' ) ),
+				'post_excerpt' => '',
+			)
+		);
+
+		add_filter( 'excerpt_length', fn() => 40 );
+
+		$metadata = $this->metadata_for( get_permalink( $post_id ) );
+
+		$this->assertSame( implode( ' ', array_fill( 0, 5, 'word' ) ) . ' [...]', $metadata['og:title'] );
+		$this->assertSame( implode( ' ', array_fill( 0, 40, 'word' ) ) . ' [...]', $metadata['og:description'] );
+	}
+
+	/**
 	 * Test the description of a multipage post is taken from the current page.
 	 *
 	 * @see https://github.com/pfefferle/wordpress-opengraph/issues/9
