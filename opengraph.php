@@ -121,7 +121,7 @@ function opengraph_metadata() {
 		'fediverse' => array(
 			'fediverse',
 			array(
-				'creator' => array(),
+				'creator' => '',
 			),
 		),
 	);
@@ -747,6 +747,10 @@ function twitter_default_creator( $creator = '' ) {
  * @return string The creator.
  */
 function fediverse_default_creator( $creator = '' ) {
+	if ( $creator ) {
+		return $creator;
+	}
+
 	$webfinger = opengraph_queried_author_meta( 'fediverse' );
 
 	if ( ! $webfinger ) {

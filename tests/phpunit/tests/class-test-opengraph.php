@@ -319,9 +319,17 @@ class Test_Opengraph extends Opengraph_TestCase {
 		$this->assertSame( '@jane', $metadata['twitter:creator'] );
 		$this->assertSame( 'jane@example.org', $metadata['fediverse:creator'] );
 
+		// Values set by earlier callbacks are kept.
+		$custom = fn() => 'john@example.org';
+
+		add_filter( 'fediverse_creator', $custom, 1 );
+		$metadata = $this->metadata_for( get_permalink( $post_id ) );
+		$this->assertSame( 'john@example.org', $metadata['fediverse:creator'] );
+		remove_filter( 'fediverse_creator', $custom, 1 );
+
 		$metadata = $this->metadata_for( home_url( '/' ) );
 		$this->assertSame( '', $metadata['twitter:creator'] );
-		$this->assertSame( array(), $metadata['fediverse:creator'] );
+		$this->assertSame( '', $metadata['fediverse:creator'] );
 	}
 
 	/**
