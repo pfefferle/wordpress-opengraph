@@ -96,6 +96,30 @@ class Test_Opengraph extends Opengraph_TestCase {
 	}
 
 	/**
+	 * Test an untitled post takes the first five words of the content as title,
+	 * independent of the `excerpt_length` filter that applies to the description.
+	 *
+	 * @covers ::opengraph_default_title
+	 * @covers ::opengraph_trim_text
+	 */
+	public function test_untitled_post_title() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_title'   => '',
+				'post_content' => implode( ' ', array_fill( 0, 60, 'word' ) ),
+				'post_excerpt' => '',
+			)
+		);
+
+		add_filter( 'excerpt_length', fn() => 40 );
+
+		$metadata = $this->metadata_for( get_permalink( $post_id ) );
+
+		$this->assertSame( implode( ' ', array_fill( 0, 5, 'word' ) ) . ' [...]', $metadata['og:title'] );
+		$this->assertSame( implode( ' ', array_fill( 0, 40, 'word' ) ) . ' [...]', $metadata['og:description'] );
+	}
+
+	/**
 	 * Test the description of a multipage post is taken from the current page.
 	 *
 	 * @see https://github.com/pfefferle/wordpress-opengraph/issues/9
@@ -180,6 +204,35 @@ class Test_Opengraph extends Opengraph_TestCase {
 		$this->assertSame( array( get_avatar_url( $user_id, array( 'size' => 512 ) ) ), $metadata['og:image'] );
 		$this->assertSame( 'Jane', $metadata['profile:first_name'] );
 		$this->assertSame( 'Doe', $metadata['profile:last_name'] );
+
+		// The profile metadata follows the type.
+		add_filter( 'opengraph_type', fn() => 'website' );
+
+		$metadata = $this->metadata_for( get_author_posts_url( $user_id ) );
+
+		$this->assertArrayNotHasKey( 'profile:first_name', $metadata );
+	}
+
+	/**
+	 * Test the article metadata follows the type.
+	 *
+	 * @covers ::opengraph_article_metadata
+	 */
+	public function test_article_metadata_follows_type() {
+		register_post_type( 'book', array( 'public' => true ) );
+
+		$metadata = $this->metadata_for( get_permalink( self::factory()->post->create( array( 'post_type' => 'book' ) ) ) );
+
+		$this->assertSame( 'website', $metadata['og:type'] );
+		$this->assertArrayNotHasKey( 'article:published_time', $metadata );
+
+		add_filter( 'opengraph_type', fn() => 'article' );
+
+		$metadata = $this->metadata_for( get_permalink( self::factory()->post->create( array( 'post_type' => 'book' ) ) ) );
+
+		$this->assertArrayHasKey( 'article:published_time', $metadata );
+
+		unregister_post_type( 'book' );
 	}
 
 	/**
@@ -269,6 +322,13 @@ class Test_Opengraph extends Opengraph_TestCase {
 
 		$this->assertCount( 2, $metadata['og:image'] );
 		$this->assertSame( 'summary', $metadata['twitter:card'] );
+
+		// Still fallback images if a later filter changes their order.
+		add_filter( 'opengraph_image', 'array_reverse', 40 );
+
+		$metadata = $this->metadata_for( get_permalink( $post_id ) );
+
+		$this->assertSame( 'summary', $metadata['twitter:card'] );
 	}
 
 	/**
@@ -319,9 +379,17 @@ class Test_Opengraph extends Opengraph_TestCase {
 		$this->assertSame( '@jane', $metadata['twitter:creator'] );
 		$this->assertSame( 'jane@example.org', $metadata['fediverse:creator'] );
 
+		// Values set by earlier callbacks are kept.
+		$custom = fn() => 'john@example.org';
+
+		add_filter( 'fediverse_creator', $custom, 1 );
+		$metadata = $this->metadata_for( get_permalink( $post_id ) );
+		$this->assertSame( 'john@example.org', $metadata['fediverse:creator'] );
+		remove_filter( 'fediverse_creator', $custom, 1 );
+
 		$metadata = $this->metadata_for( home_url( '/' ) );
 		$this->assertSame( '', $metadata['twitter:creator'] );
-		$this->assertSame( array(), $metadata['fediverse:creator'] );
+		$this->assertSame( '', $metadata['fediverse:creator'] );
 	}
 
 	/**

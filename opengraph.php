@@ -121,7 +121,7 @@ function opengraph_metadata() {
 		'fediverse' => array(
 			'fediverse',
 			array(
-				'creator' => array(),
+				'creator' => '',
 			),
 		),
 	);
@@ -143,6 +143,9 @@ function opengraph_metadata() {
 			$metadata[ "$namespace:$property" ] = apply_filters( "{$filter_prefix}_{$property}", $default, $metadata );
 		}
 	}
+
+	// Cap the images after all callbacks ran, so later ones can not exceed the maximum.
+	$metadata['og:image'] = array_slice( array_unique( array_filter( (array) $metadata['og:image'] ) ), 0, opengraph_max_images() );
 
 	/**
 	 * Filter the Open Graph metadata.
@@ -268,9 +271,7 @@ function opengraph_default_image( $image = array() ) {
 		return array( get_avatar_url( get_queried_object_id(), array( 'size' => 512 ) ) );
 	}
 
-	$max_images = opengraph_max_images();
-	$limit      = $max_images - count( $image );
-
+	$limit   = opengraph_max_images() - count( $image );
 	$post_id = get_queried_object_id();
 
 	if ( is_singular() && ! post_password_required( $post_id ) && $limit > 0 ) {
@@ -279,9 +280,7 @@ function opengraph_default_image( $image = array() ) {
 		}
 	}
 
-	$image = array_values( array_unique( array_filter( $image ) ) );
-
-	return array_slice( $image, 0, $max_images );
+	return array_values( array_unique( array_filter( $image ) ) );
 }
 
 
@@ -505,7 +504,7 @@ function opengraph_fallback_image( $image = array() ) {
 
 	// Try header images.
 	if ( is_random_header_image() ) {
-		return array_unique( array_slice( array_column( get_uploaded_header_images(), 'url' ), 0, opengraph_max_images() ) );
+		return array_unique( array_column( get_uploaded_header_images(), 'url' ) );
 	}
 
 	$header_image = get_header_image();
@@ -598,12 +597,13 @@ function opengraph_default_sitename( $name = '' ) {
  * Default description property, using the excerpt or content for posts, or the
  * bloginfo description.
  *
- * @param string $description The current description.
- * @param int    $length      The maximum length of the description.
+ * @param string   $description The current description.
+ * @param int|null $length      The maximum number of words. Defaults to the
+ *                              `excerpt_length` filter.
  *
  * @return string The description.
  */
-function opengraph_default_description( $description = '', $length = 55 ) {
+function opengraph_default_description( $description = '', $length = null ) {
 	if ( $description ) {
 		return $description;
 	}
@@ -674,7 +674,8 @@ function opengraph_default_locale( $locale = '' ) {
  * Twitter takes the image from `og:image`, so the card type only depends on
  * whether a singular post has one: `summary_large_image` if it does,
  * `summary` otherwise. Fallback images (site icon, logo, header) are not
- * the post's own images and look better in a small card.
+ * the post's own images and look better in a small card, so the card is only
+ * large if at least one image is not a fallback image.
  *
  * @param string $card     The current card type.
  * @param array  $metadata The metadata collected so far, including `og:image`.
@@ -686,7 +687,7 @@ function twitter_default_card( $card = '', $metadata = array() ) {
 		return $card;
 	}
 
-	if ( ! is_singular() || empty( $metadata['og:image'] ) || opengraph_fallback_image() === $metadata['og:image'] ) {
+	if ( ! is_singular() || empty( $metadata['og:image'] ) || ! array_diff( (array) $metadata['og:image'], opengraph_fallback_image() ) ) {
 		return 'summary';
 	}
 
@@ -747,6 +748,10 @@ function twitter_default_creator( $creator = '' ) {
  * @return string The creator.
  */
 function fediverse_default_creator( $creator = '' ) {
+	if ( $creator ) {
+		return $creator;
+	}
+
 	$webfinger = opengraph_queried_author_meta( 'fediverse' );
 
 	if ( ! $webfinger ) {
@@ -791,7 +796,7 @@ add_action( 'wp_head', 'opengraph_meta_tags' );
 
 
 /**
- * Include profile metadata for author pages.
+ * Include profile metadata for author pages with the `profile` type.
  *
  * @link http://ogp.me/#type_profile
  *
@@ -800,7 +805,7 @@ add_action( 'wp_head', 'opengraph_meta_tags' );
  * @return array The updated metadata.
  */
 function opengraph_profile_metadata( $metadata ) {
-	if ( is_author() ) {
+	if ( is_author() && 'profile' === ( $metadata['og:type'] ?? '' ) ) {
 		$id = get_queried_object_id();
 
 		$metadata['profile:first_name'] = get_the_author_meta( 'first_name', $id );
@@ -813,7 +818,7 @@ function opengraph_profile_metadata( $metadata ) {
 
 
 /**
- * Include article metadata for posts and pages.
+ * Include article metadata for singular views with the `article` type.
  *
  * @link http://ogp.me/#type_article
  *
@@ -822,7 +827,7 @@ function opengraph_profile_metadata( $metadata ) {
  * @return array The updated metadata.
  */
 function opengraph_article_metadata( $metadata ) {
-	if ( ! is_singular() ) {
+	if ( ! is_singular() || 'article' !== ( $metadata['og:type'] ?? '' ) ) {
 		return $metadata;
 	}
 
@@ -892,16 +897,20 @@ add_filter( 'site_icon_image_sizes', 'opengraph_site_icon_image_sizes' );
  * Helper function to trim text using the same default values for length and
  * 'more' text as wp_trim_excerpt.
  *
- * @param string $text The text to trim.
- * @param int    $length The maximum number of words to include.
+ * @param string   $text   The text to trim.
+ * @param int|null $length The maximum number of words to include. Defaults to
+ *                         the `excerpt_length` filter, an explicit length is kept.
  *
  * @return string The trimmed text.
  */
-function opengraph_trim_text( $text, $length = 55 ) {
-	$excerpt_length = apply_filters( 'excerpt_length', $length );
-	$excerpt_more   = apply_filters( 'excerpt_more', ' [...]' );
+function opengraph_trim_text( $text, $length = null ) {
+	if ( null === $length ) {
+		$length = apply_filters( 'excerpt_length', 55 );
+	}
 
-	return wp_trim_words( $text, $excerpt_length, $excerpt_more );
+	$excerpt_more = apply_filters( 'excerpt_more', ' [...]' );
+
+	return wp_trim_words( $text, $length, $excerpt_more );
 }
 
 /**
