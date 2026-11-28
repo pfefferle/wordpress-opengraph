@@ -5,7 +5,7 @@
  * Description: Adds Open Graph metadata to your posts and pages so that they look great when shared on social networks.
  * Author: Will Norris & Matthias Pfefferle
  * Author URI: https://github.com/pfefferle/wordpress-opengraph
- * Version: 3.0.1
+ * Version: 3.1.0
  * License: Apache License, Version 2.0
  * License URI: https://www.apache.org/licenses/LICENSE-2.0.html
  * Requires at least: 6.2

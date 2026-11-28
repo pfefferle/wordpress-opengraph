@@ -3,8 +3,8 @@
 - Contributors: willnorris, pfefferle
 - Tags: open graph, opengraph, social, fediverse, bluesky
 - Requires at least: 6.2
-- Tested up to: 7.1
-- Stable tag: 3.0.1
+- Tested up to: 7.2
+- Stable tag: 3.1.0
 - Requires PHP: 7.4
 - License: Apache License, Version 2.0
 - License URI: https://www.apache.org/licenses/LICENSE-2.0.html
@@ -84,14 +84,14 @@ The plugin populates the meta 'name' attribute alongside the 'property' attribut
 
 Project maintained on github at [pfefferle/wordpress-opengraph](https://github.com/pfefferle/wordpress-opengraph).
 
-### Unreleased
+### 3.1.0 (Nov 28, 2026)
 
  - fixed a PHP warning on author archives combined with a category (#59)
- - keep the `fediverse:creator` of earlier filters
- - detect fallback images for the twitter card independent of their order
- - `article:*` and `profile:*` metadata follow `og:type`, so custom post types no longer get article tags
- - cap `og:image` after all filters
- - keep the title fallback of untitled posts at five words, independent of `excerpt_length`
+ - keep the `fediverse:creator` of earlier filters (#64)
+ - detect fallback images for the twitter card independent of their order (#64)
+ - `article:*` and `profile:*` metadata follow `og:type`, so custom post types no longer get article tags (#64)
+ - cap `og:image` after all filters (#64)
+ - keep the title fallback of untitled posts at five words, independent of `excerpt_length` (#64)
 
 ### 3.0.1 (Sep 25, 2026)
 
