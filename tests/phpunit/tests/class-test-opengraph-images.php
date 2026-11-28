@@ -361,9 +361,10 @@ class Test_Opengraph_Images extends Opengraph_TestCase {
 
 	/**
 	 * Test the plugin never emits more than the maximum, even with images
-	 * added by earlier filter callbacks.
+	 * added by earlier or later filter callbacks.
 	 *
 	 * @covers ::opengraph_default_image
+	 * @covers ::opengraph_metadata
 	 */
 	public function test_default_image_is_capped() {
 		$post_id = $this->create_post( $this->image_block( $this->create_image() ) );
@@ -374,6 +375,12 @@ class Test_Opengraph_Images extends Opengraph_TestCase {
 		$images = $this->images_for( $post_id );
 
 		$this->assertSame( array( 'https://example.org/1.jpg', 'https://example.org/2.jpg', 'https://example.org/3.jpg' ), $images );
+
+		// Images added by later callbacks are capped, too.
+		remove_filter( 'opengraph_image', $prepend, 1 );
+		add_filter( 'opengraph_image', $prepend, 40 );
+
+		$this->assertCount( 3, $this->images_for( $post_id ) );
 	}
 
 	/**

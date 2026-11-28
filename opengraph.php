@@ -144,6 +144,9 @@ function opengraph_metadata() {
 		}
 	}
 
+	// Cap the images after all callbacks ran, so later ones can not exceed the maximum.
+	$metadata['og:image'] = array_slice( array_unique( array_filter( (array) $metadata['og:image'] ) ), 0, opengraph_max_images() );
+
 	/**
 	 * Filter the Open Graph metadata.
 	 *
@@ -268,9 +271,7 @@ function opengraph_default_image( $image = array() ) {
 		return array( get_avatar_url( get_queried_object_id(), array( 'size' => 512 ) ) );
 	}
 
-	$max_images = opengraph_max_images();
-	$limit      = $max_images - count( $image );
-
+	$limit   = opengraph_max_images() - count( $image );
 	$post_id = get_queried_object_id();
 
 	if ( is_singular() && ! post_password_required( $post_id ) && $limit > 0 ) {
@@ -279,9 +280,7 @@ function opengraph_default_image( $image = array() ) {
 		}
 	}
 
-	$image = array_values( array_unique( array_filter( $image ) ) );
-
-	return array_slice( $image, 0, $max_images );
+	return array_values( array_unique( array_filter( $image ) ) );
 }
 
 
@@ -505,7 +504,7 @@ function opengraph_fallback_image( $image = array() ) {
 
 	// Try header images.
 	if ( is_random_header_image() ) {
-		return array_unique( array_slice( array_column( get_uploaded_header_images(), 'url' ), 0, opengraph_max_images() ) );
+		return array_unique( array_column( get_uploaded_header_images(), 'url' ) );
 	}
 
 	$header_image = get_header_image();
