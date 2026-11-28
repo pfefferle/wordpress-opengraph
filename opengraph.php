@@ -796,7 +796,7 @@ add_action( 'wp_head', 'opengraph_meta_tags' );
 
 
 /**
- * Include profile metadata for author pages.
+ * Include profile metadata for author pages with the `profile` type.
  *
  * @link http://ogp.me/#type_profile
  *
@@ -805,7 +805,7 @@ add_action( 'wp_head', 'opengraph_meta_tags' );
  * @return array The updated metadata.
  */
 function opengraph_profile_metadata( $metadata ) {
-	if ( is_author() ) {
+	if ( is_author() && 'profile' === ( $metadata['og:type'] ?? '' ) ) {
 		$id = get_queried_object_id();
 
 		$metadata['profile:first_name'] = get_the_author_meta( 'first_name', $id );
@@ -818,7 +818,7 @@ function opengraph_profile_metadata( $metadata ) {
 
 
 /**
- * Include article metadata for posts and pages.
+ * Include article metadata for singular views with the `article` type.
  *
  * @link http://ogp.me/#type_article
  *
@@ -827,7 +827,7 @@ function opengraph_profile_metadata( $metadata ) {
  * @return array The updated metadata.
  */
 function opengraph_article_metadata( $metadata ) {
-	if ( ! is_singular() ) {
+	if ( ! is_singular() || 'article' !== ( $metadata['og:type'] ?? '' ) ) {
 		return $metadata;
 	}
 

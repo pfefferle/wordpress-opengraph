@@ -180,6 +180,35 @@ class Test_Opengraph extends Opengraph_TestCase {
 		$this->assertSame( array( get_avatar_url( $user_id, array( 'size' => 512 ) ) ), $metadata['og:image'] );
 		$this->assertSame( 'Jane', $metadata['profile:first_name'] );
 		$this->assertSame( 'Doe', $metadata['profile:last_name'] );
+
+		// The profile metadata follows the type.
+		add_filter( 'opengraph_type', fn() => 'website' );
+
+		$metadata = $this->metadata_for( get_author_posts_url( $user_id ) );
+
+		$this->assertArrayNotHasKey( 'profile:first_name', $metadata );
+	}
+
+	/**
+	 * Test the article metadata follows the type.
+	 *
+	 * @covers ::opengraph_article_metadata
+	 */
+	public function test_article_metadata_follows_type() {
+		register_post_type( 'book', array( 'public' => true ) );
+
+		$metadata = $this->metadata_for( get_permalink( self::factory()->post->create( array( 'post_type' => 'book' ) ) ) );
+
+		$this->assertSame( 'website', $metadata['og:type'] );
+		$this->assertArrayNotHasKey( 'article:published_time', $metadata );
+
+		add_filter( 'opengraph_type', fn() => 'article' );
+
+		$metadata = $this->metadata_for( get_permalink( self::factory()->post->create( array( 'post_type' => 'book' ) ) ) );
+
+		$this->assertArrayHasKey( 'article:published_time', $metadata );
+
+		unregister_post_type( 'book' );
 	}
 
 	/**
