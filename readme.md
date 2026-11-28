@@ -87,6 +87,11 @@ Project maintained on github at [pfefferle/wordpress-opengraph](https://github.c
 ### Unreleased
 
  - fixed a PHP warning on author archives combined with a category (#59)
+ - keep the `fediverse:creator` of earlier filters
+ - detect fallback images for the twitter card independent of their order
+ - `article:*` and `profile:*` metadata follow `og:type`, so custom post types no longer get article tags
+ - cap `og:image` after all filters
+ - keep the title fallback of untitled posts at five words, independent of `excerpt_length`
 
 ### 3.0.1 (Sep 25, 2026)
 
