@@ -4,7 +4,7 @@
 - Tags: open graph, opengraph, social, fediverse, bluesky
 - Requires at least: 6.2
 - Tested up to: 7.2
-- Stable tag: 3.1.0
+- Stable tag: 3.1.1
 - Requires PHP: 7.4
 - License: Apache License, Version 2.0
 - License URI: https://www.apache.org/licenses/LICENSE-2.0.html
@@ -100,9 +100,9 @@ In strict mode, the `twitter:*` and `fediverse:*` tags only get the 'name' attri
 
 Project maintained on github at [pfefferle/wordpress-opengraph](https://github.com/pfefferle/wordpress-opengraph).
 
-### Unreleased
+### 3.1.1 (Dec 18, 2026)
 
- - leave out images in the post content that are marked as decorative
+ - leave out images in the post content that are marked as decorative (#66)
 
 ### 3.1.0 (Nov 28, 2026)
 
