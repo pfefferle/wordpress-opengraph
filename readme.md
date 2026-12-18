@@ -55,7 +55,7 @@ Note that you may need to define the RDFa prefix for your properties.  Do this u
 
 ### How does the plugin choose the images?
 
-The plugin uses the featured image first, then the images in the post content, then the images attached to the post. If there is no image at all, it uses the site icon, the custom logo or the header image.
+The plugin uses the featured image first, then the images in the post content, then the images attached to the post. Images in the post content that are marked as decorative are left out. If there is no image at all, it uses the site icon, the custom logo or the header image.
 
 By default the plugin adds up to 3 images. You can change that by adding the following line to your `wp-config.php`
 
@@ -83,6 +83,10 @@ The plugin populates the meta 'name' attribute alongside the 'property' attribut
 ## Changelog
 
 Project maintained on github at [pfefferle/wordpress-opengraph](https://github.com/pfefferle/wordpress-opengraph).
+
+### Unreleased
+
+ - leave out images in the post content that are marked as decorative
 
 ### 3.1.0 (Nov 28, 2026)
 

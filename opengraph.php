@@ -364,6 +364,9 @@ function opengraph_thumbnail_image_ids( $post_id ) {
  * as classic editor content. IDs are yielded one by one, so the caller can
  * stop early without resolving the remaining images.
  *
+ * Images marked as decorative (`role="none"` or `role="presentation"`, which
+ * is what the image block sets) carry no information and are left out.
+ *
  * @param int $post_id The post ID.
  *
  * @return Generator<int> The attachment IDs.
@@ -377,6 +380,13 @@ function opengraph_content_image_ids( $post_id ) {
 	$tags = new WP_HTML_Tag_Processor( get_post_field( 'post_content', $post_id, 'raw' ) );
 
 	while ( $tags->next_tag( 'img' ) ) {
+		// Of a list of roles, the first one counts.
+		$role = strtok( strtolower( (string) $tags->get_attribute( 'role' ) ), " \t\n\r\f" );
+
+		if ( in_array( $role, array( 'none', 'presentation' ), true ) ) {
+			continue;
+		}
+
 		$id = opengraph_image_tag_to_id( $tags );
 
 		if ( $id ) {
