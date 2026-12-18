@@ -244,6 +244,77 @@ class Test_Opengraph_Images extends Opengraph_TestCase {
 	}
 
 	/**
+	 * The forms of an `<img>` tag that is marked as decorative.
+	 *
+	 * @return array[] The `<img>` formats, taking the attachment ID and the URL.
+	 */
+	public function decorative_image_provider() {
+		return array(
+			'image block'          => array( '<!-- wp:image {"id":%1$d,"isDecorative":true} --><figure class="wp-block-image"><img src="%2$s" alt="" role="none" class="wp-image-%1$d"/></figure><!-- /wp:image -->' ),
+			'classic none'         => array( '<p><img class="alignnone wp-image-%1$d" src="%2$s" alt="" role="none" /></p>' ),
+			'classic presentation' => array( '<p><img class="alignnone wp-image-%1$d" src="%2$s" alt="" role="presentation" /></p>' ),
+			'upper case'           => array( '<img class="wp-image-%1$d" src="%2$s" ROLE="None"/>' ),
+			'list of roles'        => array( '<img class="wp-image-%1$d" src="%2$s" role=" presentation img"/>' ),
+			'without class'        => array( '<img src="%2$s" role="none"/>' ),
+		);
+	}
+
+	/**
+	 * Test decorative images in the content are skipped.
+	 *
+	 * @dataProvider decorative_image_provider
+	 *
+	 * @covers ::opengraph_content_image_ids
+	 *
+	 * @param string $format The `<img>` format.
+	 */
+	public function test_decorative_images_are_skipped( $format ) {
+		$decorative_id = $this->create_image();
+		$image_id      = $this->create_image();
+		$decorative    = sprintf( $format, $decorative_id, wp_get_attachment_url( $decorative_id ) );
+
+		$this->assertSame(
+			array( $this->image_url( $image_id ) ),
+			$this->images_for( $this->create_post( $decorative . $this->image_block( $image_id ) ) )
+		);
+
+		// A post with nothing but a decorative image has no image.
+		$this->assertSame( array(), $this->images_for( $this->create_post( $decorative ) ) );
+	}
+
+	/**
+	 * Test an image is used if it is not, or not only, decorative.
+	 *
+	 * @covers ::opengraph_content_image_ids
+	 */
+	public function test_images_that_are_not_only_decorative() {
+		$role_id      = $this->create_image();
+		$both_id      = $this->create_image();
+		$thumbnail_id = $this->create_image();
+		$decorative   = '<img class="wp-image-%d" role="none"/>';
+
+		$post_id = $this->create_post(
+			// Of a list of roles, the first one counts.
+			'<img class="wp-image-' . $role_id . '" role="img none"/>' .
+			// Decorative in one place, a normal image in another.
+			sprintf( $decorative, $both_id ) . $this->image_block( $both_id ) .
+			// Decorative in the content, but picked as the featured image.
+			sprintf( $decorative, $thumbnail_id )
+		);
+
+		set_post_thumbnail( $post_id, $thumbnail_id );
+
+		$this->assertSame(
+			array(
+				$this->image_url( $thumbnail_id ),
+				$this->image_url( $role_id ),
+				$this->image_url( $both_id ),
+			),
+			$this->images_for( $post_id )
+		);
+	}
+
+	/**
 	 * Test content images are found without the loop globals.
 	 *
 	 * Plugins like The Events Calendar render their pages without setting up
