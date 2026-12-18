@@ -18,6 +18,10 @@ The [Open Graph protocol][] enables any web page to become a rich object in a so
 
 The Open Graph plugin inserts the Open Graph metadata into WordPress posts and pages, and provides a simple extension mechanism for other plugins and themes to override this data, or to provide additional Open Graph data.
 
+Many other services use the same metadata to show a preview with title, description and image when someone shares a link, for example Mastodon and other Fediverse software, Bluesky and most messengers.  The plugin also adds the Twitter Card metadata and the `fediverse:creator` tag, which Mastodon uses to link the author of an article.
+
+It works without any setup: the title, the description, the images and the author come from your posts, pages and user profiles.
+
 This plugin does not directly add social plugins like the Facebook Share Button to your pages (though they're pretty simple to add).  It will however make your pages look great when shared using those kinds of tools.
 
 [Open Graph Protocol]: https://ogp.me/
@@ -29,7 +33,17 @@ This plugin does not directly add social plugins like the Facebook Share Button 
 
 ### How do I configure the Open Graph plugin?
 
-You don't; there's nothing to configure and there is no admin page.  By default, it will use whatever standard WordPress data it can to populate the Open Graph data.  There are very simple yet powerful filters you can use to modify or extend the metadata returned by the plugin, described below.
+You don't; there is no admin page.  By default, it will use whatever standard WordPress data it can to populate the Open Graph data.  The only fields you can fill in are in your user profile: Twitter, Facebook (profile URL) and Fediverse (`username@host.tld`).  The plugin uses them to name the author of a post.  There are very simple yet powerful filters you can use to modify or extend the metadata returned by the plugin, described below.
+
+### Which metadata does the plugin add?
+
+ - `og:title`, `og:type`, `og:url`, `og:image`, `og:description`, `og:locale` and `og:site_name` on every page.  The type is `article` for posts and pages, `profile` for author pages and `website` for everything else.
+ - `og:audio` and `og:video` for the audio and video files attached to a post.
+ - `article:published_time`, `article:modified_time`, `article:author`, `article:tag` and `article:section` if the type is `article`.  The section is the first category of the post.  The author is the URL of the author page, and the Facebook profile URL of the author if there is one.
+ - `profile:first_name`, `profile:last_name` and `profile:username` on author pages.
+ - `twitter:card`, which is `summary_large_image` if a post has an image of its own and `summary` otherwise.
+ - `twitter:creator` with the Twitter username of the author.
+ - `fediverse:creator` with the Fediverse address of the author.
 
 ### How do I extend the Open Graph plugin?
 
@@ -43,7 +57,7 @@ There are two main ways to provide Open Graph metadata from your plugin or theme
     }
     add_filter( 'opengraph_type', 'my_og_type' );
 
-This will work for all of the core Open Graph properties.  However, if you want to add a custom property, such as `fb:admins`, then you would need to hook into the `opengraph_metadata` filter.  This filter is passed an associative array, whose keys are the qualified Open Graph property names.  For example:
+This will work for all of the core Open Graph properties.  The Twitter and Fediverse properties have the same kind of filter, `twitter_{name}` and `fediverse_{name}`, for example `twitter_card` or `fediverse_creator`.  Every one of these filters gets the metadata collected so far as second argument.  However, if you want to add a custom property, such as `fb:admins`, then you would need to hook into the `opengraph_metadata` filter.  This filter is passed an associative array, whose keys are the qualified Open Graph property names.  For example:
 
     function my_og_metadata( $metadata ) {
         $metadata['fb:admins'] = '12345,67890';
@@ -78,6 +92,8 @@ Yes. Jetpack also adds Open Graph metadata, so the plugin disables the Jetpack o
 The plugin populates the meta 'name' attribute alongside the 'property' attribute by default. Because both, the `og:*` and `twitter:*` names, are actually registered at https://wiki.whatwg.org/wiki/MetaExtensions, this stays compliant with the HTML5 spec. If you want to use a more strict way anyways, you can enable the strict mode by adding the following line to your `wp-config.php`
 
     define( 'OPENGRAPH_STRICT_MODE', true );
+
+In strict mode, the `twitter:*` and `fediverse:*` tags only get the 'name' attribute and all other tags only the 'property' attribute.
 
 
 ## Changelog
